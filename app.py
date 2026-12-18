@@ -4,6 +4,7 @@
 import streamlit as st
 import pandas as pd
 import html
+from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -271,11 +272,22 @@ footer {
 # 3. LOAD MOVIE DATA
 # --------------------------------------------------
 
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+
 @st.cache_data
 def load_movies():
 
-    movies = pd.read_csv("data/movies.csv")
+    movies_path = DATA_DIR / "movies.csv"
 
+    if not movies_path.exists():
+        st.error(
+            "Movie dataset not found. Make sure your GitHub repository "
+            "contains a data folder with movies.csv inside it."
+        )
+        st.stop()
+
+    movies = pd.read_csv(movies_path)
     movies["genres"] = movies["genres"].fillna("")
 
     return movies
