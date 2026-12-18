@@ -1,15 +1,19 @@
-
-# CineMatch: Collaborative Filtering
+# StarFlix: Collaborative Filtering
 # Item-Based Movie Recommendation System
 
 import pandas as pd
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+
 # 1. Load datasets
 
-movies = pd.read_csv("data/movies.csv")
-ratings = pd.read_csv("data/cleaned_ratings.csv")
+movies = pd.read_csv(DATA_DIR / "movies.csv")
+ratings = pd.read_csv(DATA_DIR / "cleaned_ratings.csv")
 
 print("Datasets loaded successfully!")
 
@@ -50,36 +54,29 @@ def recommend_for_user(user_id, number_of_recommendations=10):
 
     if user_id not in rating_matrix.index:
         print("User ID not found!")
-        return
+        return None
 
-    # Get the user's existing ratings
     user_ratings = rating_matrix.loc[user_id].dropna()
 
     if user_ratings.empty:
         print("This user has no ratings yet.")
-        return
+        return None
 
-    # Calculate recommendation scores
     scores = movie_similarity[user_ratings.index].dot(
         user_ratings
     )
 
-    # Normalize scores by total similarity
     similarity_totals = movie_similarity[
         user_ratings.index
     ].sum(axis=1)
 
     scores = scores / similarity_totals.replace(0, np.nan)
-
-    # Exclude movies the user has already rated
     scores = scores.drop(user_ratings.index)
 
-    # Get the highest scoring movies
     top_recommendations = scores.nlargest(
         number_of_recommendations
     )
 
-    # Match movie IDs with movie titles
     recommendations = movies[
         movies["movieId"].isin(top_recommendations.index)
     ].copy()
@@ -95,7 +92,6 @@ def recommend_for_user(user_id, number_of_recommendations=10):
 
     print(f"\nRecommendations for User {user_id}")
     print("=" * 50)
-
     print(
         recommendations[
             ["title", "genres", "score"]
@@ -107,5 +103,4 @@ def recommend_for_user(user_id, number_of_recommendations=10):
 # 5. Test the Model
 
 if __name__ == "__main__":
-
     recommend_for_user(user_id=1)
