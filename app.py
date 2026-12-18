@@ -1,319 +1,259 @@
 
-# StarFlix 🎀 - Movie Recommendation Web App
+# ============================================================
+# STARFLIX - Movie Recommendation Web App
+# Content-Based Movie Recommendation using TF-IDF + Cosine Similarity
+# ============================================================
+
+from pathlib import Path
+import html
 
 import streamlit as st
 import pandas as pd
-import html
-from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# --------------------------------------------------
-# 1. PAGE CONFIGURATION
-# --------------------------------------------------
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
 
 st.set_page_config(
-    page_title="StarFlix | Your Movie Universe",
-    page_icon="🎀",
-    layout="wide"
+    page_title="StarFlix | Movie Recommendations",
+    page_icon="🎬",
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
 
-# --------------------------------------------------
-# 2. WEBSITE DESIGN
-# --------------------------------------------------
-
-st.markdown("""
-<style>
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
-
-.stApp {
-    background: linear-gradient(
-        135deg,
-        #fff0f6 0%,
-        #ffe0ee 40%,
-        #f4e6ff 75%,
-        #fff5fa 100%
-    );
-    color: #572742;
-    font-family: 'DM Sans', sans-serif;
-}
-
-.block-container {
-    max-width: 1300px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-
-h1, h2, h3 {
-    color: #a52a68 !important;
-    font-family: 'Playfair Display', serif !important;
-}
-
-/* Hero banner */
-
-.hero {
-    background: linear-gradient(
-        120deg,
-        #ffb6d5,
-        #f4b9f9,
-        #ffc9e4
-    );
-    border: 2px solid white;
-    border-radius: 30px;
-    padding: 40px 20px;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(210,100,160,0.18);
-    margin-bottom: 30px;
-}
-
-.hero h1 {
-    font-size: 60px;
-    color: #921957;
-    margin-bottom: 5px;
-}
-
-.hero h2 {
-    color: #76254e;
-    font-size: 25px;
-}
-
-.hero p {
-    color: #70284e;
-    font-size: 18px;
-}
-
-.sparkles {
-    font-size: 25px;
-    letter-spacing: 10px;
-}
-
-/* Feature cards */
-
-.feature-card {
-    background: rgba(255,255,255,0.78);
-    border: 1px solid #ffd0e6;
-    border-radius: 25px;
-    padding: 25px 15px;
-    text-align: center;
-    box-shadow: 0 6px 18px rgba(210,100,160,0.10);
-    min-height: 175px;
-    transition: 0.3s;
-}
-
-.feature-card:hover {
-    transform: translateY(-5px);
-}
-
-.feature-icon {
-    font-size: 38px;
-}
-
-.feature-card h3 {
-    font-size: 20px;
-}
-
-.feature-card p {
-    color: #8a5572;
-    font-size: 14px;
-}
-
-/* Section headings */
-
-.section-heading {
-    font-family: 'Playfair Display', serif;
-    color: #a52a68;
-    font-size: 28px;
-    font-weight: bold;
-    margin-top: 30px;
-    margin-bottom: 15px;
-}
-
-/* Selection boxes */
-
-div[data-baseweb="select"] > div {
-    background-color: #fff7fb;
-    border: 1px solid #f5a9ce;
-    border-radius: 15px;
-}
-
-/* Slider */
-
-.stSlider > div > div > div > div {
-    background-color: #e7549d;
-}
-
-/* Buttons */
-
-.stButton > button {
-    background: linear-gradient(
-        90deg,
-        #f45ca3,
-        #c56be8
-    );
-    color: white;
-    border: 1px solid #f7b2d7;
-    border-radius: 25px;
-    padding: 12px 22px;
-    font-weight: bold;
-    transition: all 0.25s ease;
-    box-shadow: 0 5px 15px rgba(220,80,160,0.18);
-}
-
-.stButton > button:hover {
-    color: white;
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(220,80,160,0.3);
-}
-
-/* Movie cards */
-
-.movie-card {
-    background: linear-gradient(
-        180deg,
-        #ffffff,
-        #fff0f7
-    );
-    border: 1px solid #ffc8e3;
-    border-radius: 22px;
-    padding: 20px 12px;
-    text-align: center;
-    min-height: 230px;
-    box-shadow: 0 7px 20px rgba(210,100,160,0.12);
-    transition: 0.3s;
-    overflow-wrap: anywhere;
-}
-
-.movie-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 12px 25px rgba(210,100,160,0.2);
-}
-
-.movie-icon {
-    font-size: 40px;
-    margin-bottom: 12px;
-}
-
-.movie-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 17px;
-    font-weight: bold;
-    color: #a52a68;
-    margin-bottom: 12px;
-}
-
-.movie-description {
-    font-size: 13px;
-    color: #98627f;
-    margin-bottom: 12px;
-}
-
-.genre-tag {
-    display: inline-block;
-    background: #ffe0ef;
-    color: #a52a68;
-    padding: 5px 9px;
-    margin: 3px;
-    border-radius: 15px;
-    font-size: 11px;
-}
-
-/* Results banner */
-
-.results-banner {
-    background: linear-gradient(
-        90deg,
-        #ffd1e8,
-        #f0d4ff
-    );
-    border: 1px solid white;
-    border-radius: 22px;
-    padding: 20px;
-    text-align: center;
-    margin-top: 25px;
-    margin-bottom: 25px;
-}
-
-/* Footer */
-
-.footer {
-    background: rgba(255,255,255,0.7);
-    border: 1px solid #ffd0e6;
-    border-radius: 25px;
-    text-align: center;
-    padding: 25px;
-    color: #a45a85;
-    font-size: 14px;
-    margin-top: 40px;
-}
-
-.footer h3 {
-    color: #a52a68;
-}
-
-/* Hide Streamlit branding */
-
-#MainMenu {
-    visibility: hidden;
-}
-
-footer {
-    visibility: hidden;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# --------------------------------------------------
-# 3. LOAD MOVIE DATA
-# --------------------------------------------------
+# ============================================================
+# DATASET PATH - DEPLOYMENT FIX
+# ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
+MOVIES_PATH = DATA_DIR / "movies.csv"
+
+
+# ============================================================
+# PINK STARFLIX DESIGN
+# ============================================================
+
+st.html("""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+    .stApp {
+        background: linear-gradient(135deg, #fff7fb 0%, #fdf0f7 45%, #f8f0ff 100%);
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    h1, h2, h3 {
+        font-family: 'Playfair Display', serif !important;
+        color: #6d2857 !important;
+    }
+
+    p, label, span {
+        color: #62475b;
+    }
+
+    .hero {
+        padding: 45px 30px;
+        border-radius: 28px;
+        background: linear-gradient(120deg, #e9a5ca, #c7a8ed);
+        text-align: center;
+        margin-bottom: 30px;
+        box-shadow: 0 12px 35px rgba(154, 93, 139, 0.15);
+    }
+
+    .hero h1 {
+        color: white !important;
+        font-size: 52px;
+        margin-bottom: 10px;
+    }
+
+    .hero p {
+        color: white !important;
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+
+    .feature-card {
+        background: rgba(255,255,255,0.85);
+        border: 1px solid #f2d6e8;
+        border-radius: 20px;
+        padding: 24px;
+        text-align: center;
+        min-height: 140px;
+        box-shadow: 0 6px 20px rgba(120, 60, 100, 0.06);
+    }
+
+    .feature-card h3 {
+        font-size: 20px;
+        margin-top: 5px;
+    }
+
+    .feature-card p {
+        font-size: 14px;
+    }
+
+    .movie-card {
+        background: white;
+        border: 1px solid #f0d5e7;
+        border-radius: 18px;
+        padding: 18px;
+        margin-bottom: 15px;
+        box-shadow: 0 5px 18px rgba(120, 60, 100, 0.08);
+        min-height: 145px;
+    }
+
+    .movie-title {
+        font-family: 'Playfair Display', serif;
+        color: #7b3566;
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .genre-tag {
+        display: inline-block;
+        background: #f8e3f1;
+        color: #8a4775;
+        border-radius: 20px;
+        padding: 5px 10px;
+        font-size: 12px;
+        margin: 3px;
+    }
+
+    .section-heading {
+        font-family: 'Playfair Display', serif;
+        color: #6d2857;
+        font-size: 30px;
+        margin-top: 20px;
+        margin-bottom: 15px;
+    }
+
+    .result-banner {
+        background: linear-gradient(120deg, #f5d7eb, #e9dcfa);
+        border-radius: 18px;
+        padding: 20px;
+        margin: 15px 0 25px 0;
+        color: #6d2857;
+    }
+
+    .footer {
+        text-align: center;
+        padding: 30px;
+        color: #956d8b;
+        font-size: 13px;
+    }
+
+    div[data-baseweb="select"] > div {
+        border-radius: 12px;
+        border-color: #e6bcd8;
+    }
+
+    div[data-testid="stSlider"] {
+        padding-top: 10px;
+    }
+
+    div.stButton > button {
+        background: linear-gradient(120deg, #d77fb4, #b28be0);
+        color: white;
+        border: none;
+        border-radius: 14px;
+        padding: 12px 25px;
+        font-weight: bold;
+        width: 100%;
+    }
+
+    div.stButton > button:hover {
+        background: linear-gradient(120deg, #c56ba2, #9d75d1);
+        color: white;
+        border: none;
+    }
+</style>
+""")
+
+
+# ============================================================
+# LOAD MOVIE DATASET
+# ============================================================
 
 @st.cache_data
-def load_movies():
+def load_movies(path):
+    movies = pd.read_csv(path)
 
-    movies_path = DATA_DIR / "movies.csv"
+    required_columns = {"title", "genres"}
 
-    if not movies_path.exists():
-        st.error(
-            "Movie dataset not found. Make sure your GitHub repository "
-            "contains a data folder with movies.csv inside it."
+    if not required_columns.issubset(movies.columns):
+        raise ValueError(
+            "movies.csv must contain at least the columns: title and genres."
         )
-        st.stop()
 
-    movies = pd.read_csv(movies_path)
+    movies = movies.dropna(subset=["title"]).copy()
+
     movies["genres"] = movies["genres"].fillna("")
+
+    movies["title"] = movies["title"].astype(str)
+    movies["genres"] = movies["genres"].astype(str)
+
+    movies = movies.drop_duplicates(subset=["title"])
+
+    movies = movies.reset_index(drop=True)
 
     return movies
 
 
-movies = load_movies()
+# Check dataset availability before loading
+
+if not MOVIES_PATH.exists():
+
+    st.error("Movie dataset not found.")
+
+    st.write("StarFlix expected the file at:")
+
+    st.code(str(MOVIES_PATH))
+
+    st.write("Make sure your GitHub repository contains:")
+
+    st.code("""
+StarFlix/
+├── app.py
+├── requirements.txt
+└── data/
+    └── movies.csv
+""")
+
+    st.stop()
 
 
-# --------------------------------------------------
-# 4. BUILD THE SIMILARITY MODEL
-# --------------------------------------------------
+try:
+    movies = load_movies(MOVIES_PATH)
+
+except Exception as e:
+
+    st.error("Unable to load the movie dataset.")
+
+    st.code(str(e))
+
+    st.stop()
+
+
+# ============================================================
+# BUILD RECOMMENDATION MODEL
+# ============================================================
 
 @st.cache_resource
-def build_model(movies):
+def build_model(movie_data):
 
-    vectorizer = TfidfVectorizer(
+    tfidf = TfidfVectorizer(
         token_pattern=r"(?u)\b\w+\b"
     )
 
-    genre_matrix = vectorizer.fit_transform(
-        movies["genres"]
-    )
+    tfidf_matrix = tfidf.fit_transform(movie_data["genres"])
 
-    similarity_matrix = cosine_similarity(
-        genre_matrix
-    )
+    similarity_matrix = cosine_similarity(tfidf_matrix)
 
     return similarity_matrix
 
@@ -321,15 +261,20 @@ def build_model(movies):
 similarity_matrix = build_model(movies)
 
 
-# --------------------------------------------------
-# 5. RECOMMENDATION FUNCTION
-# --------------------------------------------------
+# ============================================================
+# RECOMMENDATION FUNCTION
+# ============================================================
 
 def recommend_movies(movie_title, number=10):
 
-    movie_index = movies[
+    movie_indices = movies.index[
         movies["title"] == movie_title
-    ].index[0]
+    ].tolist()
+
+    if not movie_indices:
+        return pd.DataFrame()
+
+    movie_index = movie_indices[0]
 
     similarity_scores = list(
         enumerate(similarity_matrix[movie_index])
@@ -341,230 +286,259 @@ def recommend_movies(movie_title, number=10):
         reverse=True
     )
 
-    similar_indices = [
-        index
-        for index, score in similarity_scores[1:number + 1]
+    # Exclude the movie selected by the user
+
+    similarity_scores = [
+        item for item in similarity_scores
+        if item[0] != movie_index
     ]
 
-    return movies.iloc[similar_indices]
+    top_movies = similarity_scores[:number]
+
+    recommended_indices = [
+        item[0] for item in top_movies
+    ]
+
+    recommended_movies = movies.iloc[
+        recommended_indices
+    ].copy()
+
+    recommended_movies["similarity"] = [
+        item[1] for item in top_movies
+    ]
+
+    return recommended_movies
 
 
-# --------------------------------------------------
-# 6. HERO SECTION
-# --------------------------------------------------
+# ============================================================
+# HERO SECTION
+# ============================================================
 
 st.html("""
 <div class="hero">
-
-    <h1>🎀 StarFlix 🎀</h1>
-
-    <h2>Your next cinematic obsession awaits 💕</h2>
-
-    <p>
-        Discover movies that match your taste, mood, and vibe.
+    <h1>🎬 StarFlix</h1>
+    <p>Find your next favorite movie, one recommendation at a time.</p>
+    <p style="font-size:14px; margin-top:12px;">
+        Your personal movie discovery experience ✨
     </p>
-
-    <div class="emojis">
-        🍿 🎞️ ✨
-    </div>
-
 </div>
 """)
 
 
-# --------------------------------------------------
-# 7. FEATURE CARDS
-# --------------------------------------------------
+# ============================================================
+# FEATURE CARDS
+# ============================================================
 
 col1, col2, col3 = st.columns(3)
 
 with col1:
-
     st.html("""
     <div class="feature-card">
-        <div class="feature-icon">🎬</div>
-        <h3>Your Movie Universe</h3>
-        <p>Explore a world filled with amazing movies.</p>
+        <div style="font-size:30px;">💗</div>
+        <h3>Personalized Discovery</h3>
+        <p>Discover movies based on the genres you already enjoy.</p>
     </div>
     """)
 
 with col2:
-
     st.html("""
     <div class="feature-card">
-        <div class="feature-icon">💗</div>
-        <h3>Your Personal Taste</h3>
-        <p>Find movies similar to the ones you already love.</p>
+        <div style="font-size:30px;">🎥</div>
+        <h3>Movie Similarity</h3>
+        <p>Explore films with similar genre characteristics.</p>
     </div>
     """)
 
 with col3:
-
     st.html("""
     <div class="feature-card">
-        <div class="feature-icon">✨</div>
-        <h3>Smart Recommendations</h3>
-        <p>Discover your next favorite film effortlessly.</p>
+        <div style="font-size:30px;">✨</div>
+        <h3>New Favorites</h3>
+        <p>Find something new for your next movie night.</p>
     </div>
     """)
 
 
-# --------------------------------------------------
-# 8. MOVIE SELECTION
-# --------------------------------------------------
+# ============================================================
+# RECOMMENDATION SECTION
+# ============================================================
 
 st.html("""
 <div class="section-heading">
-    💌 Let's Find Your Next Favorite Movie
+    💕 Find Your Next Favorite
 </div>
 """)
 
 st.write(
-    "Choose a movie you already love, and StarFlix "
-    "will find films with similar genres."
+    "Choose a movie you love, and StarFlix will suggest "
+    "other movies with similar genres."
 )
 
-movie_list = movies["title"].sort_values().tolist()
+
+# Movie selection
+
+movie_titles = sorted(
+    movies["title"].unique().tolist()
+)
 
 selected_movie = st.selectbox(
-    "🎥 Select a movie you enjoy:",
-    movie_list
+    "Choose a movie you enjoy",
+    movie_titles,
+    index=0
 )
 
+
+# Number of recommendations
+
 number_of_recommendations = st.slider(
-    "⭐ How many recommendations would you like?",
+    "How many recommendations would you like?",
     min_value=5,
     max_value=20,
     value=10
 )
 
 
-# --------------------------------------------------
-# 9. RECOMMENDATION BUTTON
-# --------------------------------------------------
+# Recommendation button
 
-st.markdown("<br>", unsafe_allow_html=True)
-
-recommend_button = st.button(
-    "✨ Find My Recommendations ✨",
-    use_container_width=True
-)
-
-
-# --------------------------------------------------
-# 10. DISPLAY RECOMMENDATIONS
-# --------------------------------------------------
-
-if recommend_button:
+if st.button("✨ Find My Movies"):
 
     recommendations = recommend_movies(
         selected_movie,
         number_of_recommendations
     )
 
-    safe_selected_movie = html.escape(selected_movie)
+    if recommendations.empty:
 
-    st.html(f"""
-    <div class="results-banner">
-        <h2>🎀 Your Movie Matches 🎀</h2>
-        <p>
-            Because you love {safe_selected_movie},
-            here are some films you might enjoy! 💕
-        </p>
-    </div>
-    """)
+        st.warning(
+            "Sorry! We couldn't find recommendations for that movie."
+        )
 
-    movie_emojis = [
-        "🎬", "🍿", "💗", "🌸", "⭐",
-        "🎭", "✨", "🦋", "🎞️", "💌"
-    ]
+    else:
 
-    for start in range(0, len(recommendations), 5):
+        selected_movie_data = movies[
+            movies["title"] == selected_movie
+        ].iloc[0]
 
-        row_movies = recommendations.iloc[start:start + 5]
+        selected_genres = selected_movie_data["genres"]
 
-        columns = st.columns(5)
+        genre_list = selected_genres.split("|")
 
-        for i, (_, movie) in enumerate(row_movies.iterrows()):
+        genre_display = ", ".join(
+            genre for genre in genre_list
+            if genre and genre != "(no genres listed)"
+        )
 
-            with columns[i]:
+        st.html(f"""
+        <div class="result-banner">
+            <h3>🌸 Your StarFlix Recommendations</h3>
+            <p>
+                Because you enjoyed
+                <strong>{html.escape(selected_movie)}</strong>,
+                we think you might love these movies too!
+            </p>
+            <p>
+                <strong>Genres:</strong>
+                {html.escape(genre_display)}
+            </p>
+        </div>
+        """)
 
-                safe_title = html.escape(movie["title"])
+        # Display recommendations in 3 columns
 
-                genres = movie["genres"].split("|")
+        recommendation_columns = st.columns(3)
 
-                genre_html = "".join(
-                    f'<span class="genre-tag">{html.escape(genre)}</span>'
-                    for genre in genres[:3]
-                    if genre
-                )
+        for i, (_, movie) in enumerate(
+            recommendations.iterrows()
+        ):
 
-                emoji = movie_emojis[
-                    (start + i) % len(movie_emojis)
-                ]
+            movie_title = html.escape(movie["title"])
+
+            movie_genres = movie["genres"].split("|")
+
+            genre_tags = "".join(
+                f'<span class="genre-tag">{html.escape(genre)}</span>'
+                for genre in movie_genres
+                if genre and genre != "(no genres listed)"
+            )
+
+            similarity_percentage = round(
+                float(movie["similarity"]) * 100,
+                1
+            )
+
+            with recommendation_columns[i % 3]:
 
                 st.html(f"""
                 <div class="movie-card">
 
-                    <div class="movie-icon">
-                        {emoji}
-                    </div>
-
                     <div class="movie-title">
-                        {safe_title}
+                        🎬 {movie_title}
                     </div>
 
-                    <div class="movie-description">
-                        Your next movie night pick 💕
+                    <div>
+                        {genre_tags}
                     </div>
 
-                    {genre_html}
+                    <p style="margin-top:12px; font-size:13px;">
+                        <strong>Genre similarity:</strong>
+                        {similarity_percentage}%
+                    </p>
 
                 </div>
                 """)
 
 
-# --------------------------------------------------
-# 11. ABOUT STARFLIX
-# --------------------------------------------------
+# ============================================================
+# ABOUT STARFLIX
+# ============================================================
 
-with st.expander("💌 About StarFlix"):
+st.divider()
 
-    st.write("""
-    StarFlix is a movie recommendation web application
-    built using Python and machine learning techniques.
+st.html("""
+<div class="section-heading">
+    💫 About StarFlix
+</div>
 
-    It uses TF-IDF vectorization and cosine similarity
-    to recommend films with similar genres.
+<div class="feature-card" style="text-align:left;">
 
-    **Technologies used:**
+    <p>
+        StarFlix is a movie recommendation web application
+        built with Python and Streamlit.
+    </p>
 
-    - Python
-    - Pandas
-    - Scikit-learn
-    - TF-IDF Vectorization
-    - Cosine Similarity
-    - Streamlit
+    <p>
+        It uses a content-based recommendation approach
+        to identify movies with similar genres.
+    </p>
 
-    StarFlix currently uses content-based recommendations.
-    Its recommendations are based on movie genre similarity,
-    rather than individual viewing history.
-    """)
+    <p>
+        The system uses TF-IDF vectorization to represent
+        movie genres and cosine similarity to calculate
+        how closely movies match.
+    </p>
+
+    <p>
+        <strong>Technologies:</strong>
+        Python, Pandas, Scikit-learn, Streamlit
+    </p>
+
+    <p>
+        <strong>Dataset:</strong>
+        MovieLens Latest Small
+    </p>
+
+</div>
+""")
 
 
-# --------------------------------------------------
-# 12. FOOTER
-# --------------------------------------------------
+# ============================================================
+# FOOTER
+# ============================================================
 
 st.html("""
 <div class="footer">
-
-    <h3>💗 StarFlix 💗</h3>
-
-    <p>
-        Powered by Python, Machine Learning, and Your Taste ✨
-    </p>
-
-
+    Made with 💗 and Python | StarFlix Movie Recommendation System
+    <br>
+    Discover your next favorite movie ✨
 </div>
 """)
