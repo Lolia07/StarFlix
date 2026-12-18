@@ -1,9 +1,16 @@
+# StarFlix: Movie Data Preprocessing
 
 import pandas as pd
 
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+
 # Load the datasets
-movies = pd.read_csv("data/movies.csv")
-ratings = pd.read_csv("data/ratings.csv")
+
+movies = pd.read_csv(DATA_DIR / "movies.csv")
+ratings = pd.read_csv(DATA_DIR / "ratings.csv")
 
 print("Original ratings dataset:")
 print(ratings.head())
@@ -15,9 +22,7 @@ print(ratings.isnull().sum())
 
 # 2. Remove duplicate ratings
 
-ratings = ratings.drop_duplicates(
-    subset=["userId", "movieId"]
-)
+ratings = ratings.drop_duplicates(subset=["userId", "movieId"])
 
 print("\nDataset after removing duplicates:")
 print(ratings.shape)
@@ -29,18 +34,14 @@ print(sorted(ratings["rating"].unique()))
 
 # 4. Calculate user activity
 
-user_rating_counts = ratings.groupby(
-    "userId"
-)["rating"].count()
+user_rating_counts = ratings.groupby("userId")["rating"].count()
 
 print("\nUser rating statistics:")
 print(user_rating_counts.describe())
 
 # 5. Calculate movie popularity
 
-movie_rating_counts = ratings.groupby(
-    "movieId"
-)["rating"].count()
+movie_rating_counts = ratings.groupby("movieId")["rating"].count()
 
 print("\nMovie rating statistics:")
 print(movie_rating_counts.describe())
@@ -55,17 +56,12 @@ user_movie_matrix = ratings.pivot(
 
 print("\nUser-Movie Matrix:")
 print(user_movie_matrix.head())
-
 print("\nMatrix dimensions:")
 print(user_movie_matrix.shape)
 
 # 7. Save cleaned data
 
-ratings.to_csv(
-    "data/cleaned_ratings.csv",
-    index=False
-)
+ratings.to_csv(DATA_DIR / "cleaned_ratings.csv", index=False)
 
 print("\nCleaned ratings saved successfully!")
-
 print("\nPREPROCESSING COMPLETED!")
